@@ -37,6 +37,7 @@ const protectedBuiltins = [
   "coverage/",
   ".next/",
   ".turbo/",
+  ".env",
 ] as const;
 
 export class RepositoryIgnoreRules {

@@ -300,8 +300,9 @@ export class SqliteRunRepository implements RunRepository {
     this.database
       .prepare(
         `INSERT INTO runs(
-          id, session_id, status, state_json, error_json, started_at, updated_at, completed_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          id, session_id, status, state_json, error_json, owner_pid,
+          started_at, updated_at, completed_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         record.id,
@@ -309,6 +310,7 @@ export class SqliteRunRepository implements RunRepository {
         record.status,
         stringify(record.state),
         record.error === undefined ? null : stringify(record.error),
+        record.ownerPid === undefined ? null : record.ownerPid,
         timestamp(record.startedAt, "run startedAt"),
         timestamp(record.updatedAt, "run updatedAt"),
         record.completedAt === undefined ? null : timestamp(record.completedAt, "run completedAt"),
@@ -319,13 +321,15 @@ export class SqliteRunRepository implements RunRepository {
     validateRun(record);
     const result = this.database
       .prepare(
-        `UPDATE runs SET status = ?, state_json = ?, error_json = ?, updated_at = ?, completed_at = ?
+        `UPDATE runs SET status = ?, state_json = ?, error_json = ?, owner_pid = ?,
+          updated_at = ?, completed_at = ?
          WHERE id = ? AND session_id = ?`,
       )
       .run(
         record.status,
         stringify(record.state),
         record.error === undefined ? null : stringify(record.error),
+        record.ownerPid === undefined ? null : record.ownerPid,
         timestamp(record.updatedAt, "run updatedAt"),
         record.completedAt === undefined ? null : timestamp(record.completedAt, "run completedAt"),
         record.id,
@@ -573,6 +577,11 @@ function validateRun(record: PersistedRun): void {
   timestamp(record.startedAt, "run startedAt");
   timestamp(record.updatedAt, "run updatedAt");
   if (record.completedAt !== undefined) timestamp(record.completedAt, "run completedAt");
+  if (record.ownerPid !== undefined) {
+    if (!Number.isInteger(record.ownerPid) || record.ownerPid <= 0) {
+      throw new SqliteRecordError("Run owner process id must be a positive integer");
+    }
+  }
   JsonValueSchema.parse(record.state);
   if (record.error !== undefined) JsonValueSchema.parse(record.error);
 }
@@ -586,6 +595,9 @@ function mapRun(row: Record<string, unknown>): PersistedRun {
     ...(row.error_json === null
       ? {}
       : { error: parseJsonObject(text(row.error_json, "run error"), "run error") }),
+    ...(row.owner_pid === null || row.owner_pid === undefined
+      ? {}
+      : { ownerPid: integer(row.owner_pid, "run owner process id") }),
     startedAt: text(row.started_at, "run startedAt"),
     updatedAt: text(row.updated_at, "run updatedAt"),
     ...(row.completed_at === null

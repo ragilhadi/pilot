@@ -126,10 +126,12 @@ export class RepositoryRunCheckpointWriter implements RunCheckpointWriter {
 export class RepositoryRunLifecycleCheckpointWriter implements RunCheckpointWriter {
   readonly #repositories: PersistenceRepositories;
   readonly #sessionId: SessionId;
+  readonly #ownerPid?: number;
 
-  constructor(repositories: PersistenceRepositories, sessionId: SessionId) {
+  constructor(repositories: PersistenceRepositories, sessionId: SessionId, ownerPid?: number) {
     this.#repositories = repositories;
     this.#sessionId = sessionId;
+    if (ownerPid !== undefined) this.#ownerPid = ownerPid;
   }
 
   async write(checkpoint: RunCheckpoint): Promise<void> {
@@ -151,6 +153,7 @@ export class RepositoryRunLifecycleCheckpointWriter implements RunCheckpointWrit
       status,
       state,
       ...(checkpoint.state.kind === "failed" ? { error: jsonObjectProperty(state, "error") } : {}),
+      ...(this.#ownerPid === undefined ? {} : { ownerPid: this.#ownerPid }),
       startedAt: current?.startedAt ?? checkpoint.occurredAt,
       updatedAt: checkpoint.occurredAt,
       ...(terminal ? { completedAt: checkpoint.occurredAt } : {}),

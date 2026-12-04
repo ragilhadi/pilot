@@ -111,7 +111,7 @@ describe("list_files", () => {
     expect(second.output).toEqual(first.output);
   });
 
-  it("includes hidden files only when requested while protected generated paths remain ignored", async () => {
+  it("includes hidden files only when requested while protected generated and environment paths remain ignored", async () => {
     const boundary = await NodeWorkspaceBoundary.create(workspacePath);
     const { listFiles } = createBuiltinFileListTools(boundary);
 
@@ -121,7 +121,7 @@ describe("list_files", () => {
     );
 
     const paths = result.output.entries.map(({ path: entryPath }) => entryPath);
-    expect(paths).toContain(".env");
+    expect(paths).not.toContain(".env");
     expect(paths).toContain(".gitignore");
     expect(paths).toContain("src/.hidden.ts");
     expect(paths).not.toContain("dist");

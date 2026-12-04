@@ -115,6 +115,22 @@ describe("RepositoryIgnoreRules", () => {
     expect(rules.evaluate("nested/my-cache", true).ignored).toBe(true);
     expect(rules.evaluate("src/index.ts", false).ignored).toBe(false);
   });
+
+  it("protects .env files at any depth and lets configured rules not un-protect them", () => {
+    const rules = RepositoryIgnoreRules.parse([
+      { source: ".gitignore", content: "!.env\n!config/.env\n" },
+    ]);
+
+    for (const path of [".env", "nested/.env", "config/.env"]) {
+      expect(rules.evaluate(path, false)).toMatchObject({
+        ignored: true,
+        source: "builtin",
+        pattern: ".env",
+      });
+    }
+    expect(rules.evaluate(".env.example", false).ignored).toBe(false);
+    expect(rules.evaluate("src/index.ts", false).ignored).toBe(false);
+  });
 });
 
 describe("RepositoryDiscovery", () => {

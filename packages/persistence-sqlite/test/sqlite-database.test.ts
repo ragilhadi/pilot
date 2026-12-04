@@ -84,11 +84,17 @@ describe("SqliteMigrationRunner", () => {
       now: () => new Date("2026-07-22T02:00:00.000Z"),
     }).migrate();
 
-    expect(result).toMatchObject({ currentVersion: 1 });
+    expect(result).toMatchObject({ currentVersion: 2 });
     expect(result.applied).toEqual([
       {
         version: 1,
         name: "initial-persistence-schema",
+        checksum: expect.stringMatching(/^sha256:[a-f0-9]{64}$/u),
+        appliedAt: "2026-07-22T02:00:00.000Z",
+      },
+      {
+        version: 2,
+        name: "runs-owner-pid",
         checksum: expect.stringMatching(/^sha256:[a-f0-9]{64}$/u),
         appliedAt: "2026-07-22T02:00:00.000Z",
       },
@@ -117,7 +123,7 @@ describe("SqliteMigrationRunner", () => {
 
     const reopened = new SqliteDatabase(file);
     expect(new SqliteMigrationRunner(reopened).migrate()).toEqual({
-      currentVersion: 1,
+      currentVersion: 2,
       applied: [],
     });
     reopened.close();
@@ -155,6 +161,29 @@ describe("SqliteMigrationRunner", () => {
     database.close();
   });
 
+  it("upgrades an existing database in place without touching its data", async () => {
+    const file = await databasePath();
+    const legacy = new SqliteDatabase(file);
+    const initial = new SqliteMigrationRunner(legacy, [pilotMigrations[0]!]).migrate();
+    expect(initial.currentVersion).toBe(1);
+    legacy.close();
+
+    const upgraded = new SqliteDatabase(file);
+    expect(new SqliteMigrationRunner(upgraded, pilotMigrations).migrate()).toMatchObject({
+      currentVersion: pilotMigrations.length,
+      applied: pilotMigrations.slice(1).map((migration) => ({
+        version: migration.version,
+        name: migration.name,
+      })),
+    });
+    expect(
+      upgraded
+        .prepare("PRAGMA table_info(runs)")
+        .all()
+        .some((row) => row.name === "owner_pid"),
+    ).toBe(true);
+    upgraded.close();
+  });
   it("detects edited applied migrations and databases from newer builds", () => {
     const initialMigration = pilotMigrations[0];
     if (initialMigration === undefined) throw new Error("Initial migration fixture is missing");
@@ -171,10 +200,10 @@ describe("SqliteMigrationRunner", () => {
     new SqliteMigrationRunner(newerDatabase).migrate();
     newerDatabase
       .prepare(
-        "INSERT INTO pilot_migrations(version, name, checksum, applied_at) VALUES (2, 'future', 'sha256:future', 'now')",
+        "INSERT INTO pilot_migrations(version, name, checksum, applied_at) VALUES (3, 'future', 'sha256:future', 'now')",
       )
       .run();
-    newerDatabase.exec("PRAGMA user_version = 2");
+    newerDatabase.exec("PRAGMA user_version = 3");
     expect(() => new SqliteMigrationRunner(newerDatabase).migrate()).toThrowError(
       SqliteMigrationError,
     );

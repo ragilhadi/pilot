@@ -18,13 +18,15 @@ pnpm link:global   # links the local build as the global `pilot` command
 ## Checks
 
 ```sh
+pnpm build
 pnpm check     # format, lint, typecheck, version lockstep, docs links
 pnpm test      # unit + integration tests
 pnpm eval      # deterministic evaluation gate
-pnpm build
 ```
 
 `pnpm check` and `pnpm test` are what CI runs; both should be clean before a pull request.
+`pnpm build` must also run at least once on a fresh checkout — the terminal-PTY test drives the
+built CLI entry point under `apps/cli/dist`.
 
 ## Releasing
 

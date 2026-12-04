@@ -47,6 +47,7 @@ export interface PersistedRun {
   readonly status: PersistedRunStatus;
   readonly state: JsonObject;
   readonly error?: JsonObject;
+  readonly ownerPid?: number;
   readonly startedAt: string;
   readonly updatedAt: string;
   readonly completedAt?: string;

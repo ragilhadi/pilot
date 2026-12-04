@@ -8,6 +8,7 @@ export default defineConfig({
         new URL("./packages/agent-runtime/src/index.ts", import.meta.url),
       ),
       "@pilotrun/core": fileURLToPath(new URL("./packages/core/src/index.ts", import.meta.url)),
+      "@pilotrun/lsp": fileURLToPath(new URL("./packages/lsp/src/index.ts", import.meta.url)),
       "@pilotrun/provider-openai-compatible": fileURLToPath(
         new URL("./packages/provider-openai-compatible/src/index.ts", import.meta.url),
       ),
