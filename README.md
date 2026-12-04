@@ -25,22 +25,22 @@ cd ~/your/project
 pilot chat
 ```
 
-Then say what you want in plain language — *"the login test is failing, find out why and fix it"* —
+Then say what you want in plain language — _"the login test is failing, find out why and fix it"_ —
 and approve the changes Pilot proposes.
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `pilot chat` | Start an interactive session. The main way to use Pilot. |
-| `pilot chat --session <id>` | Pick up an earlier session where you left off. |
-| `pilot run "…"` | One shot, no interaction. Good for scripts and CI. |
-| `pilot doctor` | Check Node, Git, the workspace, the session database, and language servers. |
-| `pilot models` | List available models (`add` / `remove` to manage them). |
-| `pilot sessions list` | Browse past sessions (`show`, `export`, `fork`, `archive`, `delete`). |
-| `pilot config --json` | Print the effective configuration and where each value came from. |
-| `pilot skills` / `pilot prompts` | List the skills and prompt templates Pilot found. |
-| `pilot instructions [path]` | Show which `AGENTS.md` files apply, and in what order. |
+| Command                          | What it does                                                                |
+| -------------------------------- | --------------------------------------------------------------------------- |
+| `pilot chat`                     | Start an interactive session. The main way to use Pilot.                    |
+| `pilot chat --session <id>`      | Pick up an earlier session where you left off.                              |
+| `pilot run "…"`                  | One shot, no interaction. Good for scripts and CI.                          |
+| `pilot doctor`                   | Check Node, Git, the workspace, the session database, and language servers. |
+| `pilot models`                   | List available models (`add` / `remove` to manage them).                    |
+| `pilot sessions list`            | Browse past sessions (`show`, `export`, `fork`, `archive`, `delete`).       |
+| `pilot config --json`            | Print the effective configuration and where each value came from.           |
+| `pilot skills` / `pilot prompts` | List the skills and prompt templates Pilot found.                           |
+| `pilot instructions [path]`      | Show which `AGENTS.md` files apply, and in what order.                      |
 
 ## In a chat session
 
@@ -55,13 +55,13 @@ attaches what fits and tells you what it left out.
 
 **Slash commands.** `/help` lists them all. The ones you'll reach for:
 
-| | |
-| --- | --- |
-| `/context` | What's in the context window right now |
-| `/skills`, `/skill <name>`, `/skill off <name>` | List and switch skills on or off |
-| `/prompts`, `/prompt <name> [arguments]` | List and expand prompt templates |
-| `/model <provider/model>` | Switch model mid-session |
-| `/abort`, `/exit` | Stop the current turn, or end the session |
+|                                                 |                                           |
+| ----------------------------------------------- | ----------------------------------------- |
+| `/context`                                      | What's in the context window right now    |
+| `/skills`, `/skill <name>`, `/skill off <name>` | List and switch skills on or off          |
+| `/prompts`, `/prompt <name> [arguments]`        | List and expand prompt templates          |
+| `/model <provider/model>`                       | Switch model mid-session                  |
+| `/abort`, `/exit`                               | Stop the current turn, or end the session |
 
 **Approvals.** Every tool call that isn't read-only asks first, showing the exact diff or command
 line, and you answer **allow once** or **allow for this session**. Nothing granted outlives the
@@ -111,7 +111,7 @@ the origin of every value.
   "schemaVersion": 1,
   "model": { "default": "ollama/glm-5.2:cloud" },
   "context": { "maxInputTokens": 120000, "reservedOutputTokens": 4096 },
-  "runBudget": { "maxElapsedMs": 1800000 },
+  "runBudget": { "maxElapsedMs": 1800000 }
 }
 ```
 
@@ -132,6 +132,7 @@ is either `NAME.md` or `NAME/SKILL.md`, and the declared `name` has to match:
 
 ```markdown
 ---
+
 name: review-diff
 description: Review a working diff before it is committed
 requiresTools: [grep, read_file]
@@ -146,7 +147,7 @@ Skills are discovered automatically but **never activate on their own**. `pilot 
 was found and what it restricts, `pilot skills show NAME` prints one in full, and nothing reaches
 the model until you run `/skill NAME` (`/skill off NAME` to undo).
 
-The three permission fields only make a session *stricter*: `requiresTools` refuses activation if a
+The three permission fields only make a session _stricter_: `requiresTools` refuses activation if a
 tool is missing, `deniesTools` denies those tools for the rest of the session, and `confirmsRisks`
 forces confirmation for a risk class. No field grants anything, and a skill that came with a
 repository is labelled untrusted in context, the same as an `AGENTS.md`. Your own skill wins a name
@@ -157,6 +158,7 @@ A **prompt template** is a reusable prompt with placeholders, kept in `.pilot/pr
 
 ```markdown
 ---
+
 name: fix-test
 description: Investigate and fix a failing test
 parameters: [testPath, note]
@@ -181,8 +183,8 @@ extra variables:
 {
   "commands": {
     "inheritEnvironment": ["JAVA_HOME", "HTTPS_PROXY", "NODE_EXTRA_CA_CERTS"],
-    "allowEnvironmentOverrides": ["TEST_DATABASE_URL"],
-  },
+    "allowEnvironmentOverrides": ["TEST_DATABASE_URL"]
+  }
 }
 ```
 
@@ -203,8 +205,8 @@ which is why it takes the name of an environment variable rather than the key it
 {
   "webSearch": {
     "provider": "tavily",
-    "apiKey": { "variable": "TAVILY_API_KEY" },
-  },
+    "apiKey": { "variable": "TAVILY_API_KEY" }
+  }
 }
 ```
 
@@ -215,15 +217,15 @@ Without this section the tool isn't offered at all. A repository config can't se
 Each turn is bounded, with wall-clock time as the real limit and the counts as backstops against
 runaway iteration. When a limit is hit the turn ends cleanly with a reason rather than erroring.
 
-| Field | Default | Meaning |
-| --- | --- | --- |
-| `maxElapsedMs` | `1800000` (30 min) | Wall-clock limit for a single turn |
-| `maxCycles` | `200` | Model round-trips per turn |
-| `maxModelAttempts` | `600` | Model calls including retries |
-| `maxToolCalls` | `2000` | Tool calls per turn |
-| `maxInputTokens` | _unset_ | Optional cumulative input-token ceiling |
-| `maxOutputTokens` | _unset_ | Optional cumulative output-token ceiling |
-| `maxEstimatedCostUsd` | _unset_ | Optional cost ceiling (needs provider cost data) |
+| Field                 | Default            | Meaning                                          |
+| --------------------- | ------------------ | ------------------------------------------------ |
+| `maxElapsedMs`        | `1800000` (30 min) | Wall-clock limit for a single turn               |
+| `maxCycles`           | `200`              | Model round-trips per turn                       |
+| `maxModelAttempts`    | `600`              | Model calls including retries                    |
+| `maxToolCalls`        | `2000`             | Tool calls per turn                              |
+| `maxInputTokens`      | _unset_            | Optional cumulative input-token ceiling          |
+| `maxOutputTokens`     | _unset_            | Optional cumulative output-token ceiling         |
+| `maxEstimatedCostUsd` | _unset_            | Optional cost ceiling (needs provider cost data) |
 
 Raise `maxElapsedMs` for long autonomous tasks; set `maxEstimatedCostUsd` to cap spend.
 

@@ -2,7 +2,7 @@
 
 ## What "agent harness" means
 
-An *agent harness* is the non-model half of a coding agent: the program that decides what the model
+An _agent harness_ is the non-model half of a coding agent: the program that decides what the model
 sees, what it is allowed to do, and what happens to the results. The model contributes token
 prediction. Everything else — the loop, the context, the tools, the approvals, the persistence, the
 rendering — is harness.
@@ -12,21 +12,21 @@ to a mature harness like Claude Code". That is what this document answers.
 
 ## Anatomy, side by side
 
-| Concern | Claude Code (mature harness) | Pilot today |
-| --- | --- | --- |
-| Agent loop | Streaming turn loop with tool-call cycles, interrupt/queue, per-turn budgets | `ApplicationRunner` + `RunStateMachine` + `ToolCallScheduler`, cycle-based, with `RunBudget` and `RunInterruptionQueue` — same shape |
-| Provider coupling | Anthropic-first, single tokenizer, single usage contract | Provider-neutral `LanguageModel` port; one OpenAI-compatible adapter; Ollama primary |
-| Context assembly | Implicit, model-tuned; auto-compaction; `/context` breakdown | Explicit `ContextEngine` with sources, priorities, per-source budgets, dedup, provenance + trust labels. **More principled than the incumbent.** |
-| Compaction | Automatic at a context threshold | `ConversationCompaction` exists in `packages/agent-runtime` but is **not wired into the CLI** |
-| Tools | ~15 built-ins + MCP + user-defined | 15 built-ins (`packages/tools-builtin`), no MCP, no user-defined tools |
-| Permissions | Modes (`default`/`acceptEdits`/`plan`/`bypass`), rule allowlists, per-tool matchers | `PermissionPolicyEngine` + `PermissionCoordinator`, rule-based, interactive prompts, risk classification in `command-risk.ts`. Modes are narrower — CLI hardcodes `permissionMode: "interactive"` |
-| Subagents | First-class, parallel, isolated context, own tool sets | None |
-| Extensibility | Hooks, MCP servers, skills, slash commands, plugins, settings hierarchy | Config file + `AGENTS.md` discovery (`InstructionDiscovery`). No hooks, no MCP, no skills. |
-| Persistence | Session resume, transcript history | SQLite (`packages/persistence-sqlite`), sessions + tool activity + run checkpoints. Comparable. |
-| Tokens | Provider usage is exact and cache-attributed | Three disagreeing estimates — see [`plans/001-token-accounting.md`](plans/001-token-accounting.md) |
-| Terminal UI | Inline, append-only, native scrollback preserved | Full-transcript live buffer that destroys scrollback on resize — see [`plans/002-inline-tui.md`](plans/002-inline-tui.md) |
-| Failure handling | Retries, truncation recovery, tool repair | `RetryExecutor`, `ToolRecovery`, `ModelStreamAccumulator` for truncated/empty responses. Strong. |
-| Testing | Internal | `vitest` unit + golden-frame TUI tests + `evals/` harness. Genuinely better factored for testing. |
+| Concern           | Claude Code (mature harness)                                                        | Pilot today                                                                                                                                                                                       |
+| ----------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Agent loop        | Streaming turn loop with tool-call cycles, interrupt/queue, per-turn budgets        | `ApplicationRunner` + `RunStateMachine` + `ToolCallScheduler`, cycle-based, with `RunBudget` and `RunInterruptionQueue` — same shape                                                              |
+| Provider coupling | Anthropic-first, single tokenizer, single usage contract                            | Provider-neutral `LanguageModel` port; one OpenAI-compatible adapter; Ollama primary                                                                                                              |
+| Context assembly  | Implicit, model-tuned; auto-compaction; `/context` breakdown                        | Explicit `ContextEngine` with sources, priorities, per-source budgets, dedup, provenance + trust labels. **More principled than the incumbent.**                                                  |
+| Compaction        | Automatic at a context threshold                                                    | `ConversationCompaction` exists in `packages/agent-runtime` but is **not wired into the CLI**                                                                                                     |
+| Tools             | ~15 built-ins + MCP + user-defined                                                  | 15 built-ins (`packages/tools-builtin`), no MCP, no user-defined tools                                                                                                                            |
+| Permissions       | Modes (`default`/`acceptEdits`/`plan`/`bypass`), rule allowlists, per-tool matchers | `PermissionPolicyEngine` + `PermissionCoordinator`, rule-based, interactive prompts, risk classification in `command-risk.ts`. Modes are narrower — CLI hardcodes `permissionMode: "interactive"` |
+| Subagents         | First-class, parallel, isolated context, own tool sets                              | None                                                                                                                                                                                              |
+| Extensibility     | Hooks, MCP servers, skills, slash commands, plugins, settings hierarchy             | Config file + `AGENTS.md` discovery (`InstructionDiscovery`). No hooks, no MCP, no skills.                                                                                                        |
+| Persistence       | Session resume, transcript history                                                  | SQLite (`packages/persistence-sqlite`), sessions + tool activity + run checkpoints. Comparable.                                                                                                   |
+| Tokens            | Provider usage is exact and cache-attributed                                        | Three disagreeing estimates — see [`plans/001-token-accounting.md`](plans/001-token-accounting.md)                                                                                                |
+| Terminal UI       | Inline, append-only, native scrollback preserved                                    | Full-transcript live buffer that destroys scrollback on resize — see [`plans/002-inline-tui.md`](plans/002-inline-tui.md)                                                                         |
+| Failure handling  | Retries, truncation recovery, tool repair                                           | `RetryExecutor`, `ToolRecovery`, `ModelStreamAccumulator` for truncated/empty responses. Strong.                                                                                                  |
+| Testing           | Internal                                                                            | `vitest` unit + golden-frame TUI tests + `evals/` harness. Genuinely better factored for testing.                                                                                                 |
 
 ## Where Pilot is actually ahead
 
@@ -82,7 +82,7 @@ with it. Fix: [`plans/002-inline-tui.md`](plans/002-inline-tui.md).
 `packages/agent-runtime/src/conversation-compaction.ts` exists, is tested, and is referenced nowhere
 in `apps/cli`. Long sessions therefore fail on context exhaustion instead of compacting. This is a
 wiring task, not a design task — but it depends on trustworthy occupancy numbers (gap 1) to know
-*when* to fire.
+_when_ to fire.
 
 ### 4. No subagents
 
@@ -104,7 +104,7 @@ A plan-only mode and an accept-edits mode are mostly plumbing.
 
 ## Honest summary
 
-Pilot's *core* is, in several respects, better engineered than the harness it is being compared to:
+Pilot's _core_ is, in several respects, better engineered than the harness it is being compared to:
 the context engine, the trust labels, the run budgets, and the provider port are all things a mature
 harness typically retrofits with difficulty. What Pilot lacks is (a) accurate measurement, (b) an
 output surface that respects the terminal, and (c) breadth — subagents, MCP, hooks.

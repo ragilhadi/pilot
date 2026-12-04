@@ -13,15 +13,15 @@ not a prompt size. They disagree because they are both broken, not because one i
 
 ### 1.1 Three independent estimators that were never reconciled
 
-| # | Where | What it counts |
-| --- | --- | --- |
-| 1 | `Utf8HeuristicTokenEstimator` (`packages/agent-runtime/src/context-engine.ts:236`) | `ceil(utf8Bytes / 4) + 4` over one candidate's wire text |
-| 2 | `snapshot.composedTokens` (`packages/agent-runtime/src/prompt-composition.ts:123`) | estimator #1 summed over *selected context candidates* |
-| 3 | `estimateModelCall` (`apps/cli/src/cli.ts:1235`) | estimator #1 summed over `request.messages` |
-| 4 | provider `usage.updated` (`packages/provider-openai-compatible/src/openai-compatible-language-model.ts:348`) | `prompt_tokens ?? prompt_eval_count` |
+| #   | Where                                                                                                        | What it counts                                           |
+| --- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| 1   | `Utf8HeuristicTokenEstimator` (`packages/agent-runtime/src/context-engine.ts:236`)                           | `ceil(utf8Bytes / 4) + 4` over one candidate's wire text |
+| 2   | `snapshot.composedTokens` (`packages/agent-runtime/src/prompt-composition.ts:123`)                           | estimator #1 summed over _selected context candidates_   |
+| 3   | `estimateModelCall` (`apps/cli/src/cli.ts:1235`)                                                             | estimator #1 summed over `request.messages`              |
+| 4   | provider `usage.updated` (`packages/provider-openai-compatible/src/openai-compatible-language-model.ts:348`) | `prompt_tokens ?? prompt_eval_count`                     |
 
-A comment in `cli.ts:1232` claims the shared estimator ended the drift. It ended drift *between the
-estimators*, not drift from reality — because all of them count the same incomplete payload.
+A comment in `cli.ts:1232` claims the shared estimator ended the drift. It ended drift _between the
+estimators_, not drift from reality — because all of them count the same incomplete payload.
 
 ### 1.2 The tool schemas are never counted — measured 23 KB
 
@@ -47,7 +47,7 @@ Measured against the current registry (`apps/cli/src/cli.ts:1111`), converted th
 ```
 
 So on a 128k window, Pilot is blind to roughly **5.5% of the window before the conversation
-starts**, and blind to it *every single request*. `web_search` and `diagnostics` add more when a
+starts**, and blind to it _every single request_. `web_search` and `diagnostics` add more when a
 Tavily key or a language server is present.
 
 This is also why the run budget's reservation is systematically low, which weakens
@@ -57,12 +57,12 @@ This is also why the run budget's reservation is systematically low, which weake
 
 Real BPE tokenizers on the content Pilot actually sends:
 
-| Content | Bytes/token (Llama/Qwen/GLM class) | `/4` error |
-| --- | --- | --- |
-| English prose | 4.0 – 4.4 | roughly right |
-| TypeScript / Python source | 3.0 – 3.6 | **under-counts 10–25%** |
-| Minified JSON, diffs, base64 | 2.2 – 3.0 | **under-counts 30–45%** |
-| CJK text | 1.0 – 2.0 | under-counts 2–4× |
+| Content                      | Bytes/token (Llama/Qwen/GLM class) | `/4` error              |
+| ---------------------------- | ---------------------------------- | ----------------------- |
+| English prose                | 4.0 – 4.4                          | roughly right           |
+| TypeScript / Python source   | 3.0 – 3.6                          | **under-counts 10–25%** |
+| Minified JSON, diffs, base64 | 2.2 – 3.0                          | **under-counts 30–45%** |
+| CJK text                     | 1.0 – 2.0                          | under-counts 2–4×       |
 
 Pilot's traffic is mostly the middle two rows. The flat `+4` framing constant does not rescue it.
 
@@ -104,12 +104,14 @@ makes the two numbers look irreconcilable.
 
 ```ts
 // apps/cli/src/cli.ts:1265
-if (!providerUsageSeen) { /* emit composed estimate */ }
+if (!providerUsageSeen) {
+  /* emit composed estimate */
+}
 ```
 
 `providerUsageSeen` latches `true` on the first provider report (line 1287) and never resets. From
 that moment the footer shows only Ollama's cache-excluded number. The visible symptom: `ctx` reads
-`~42k/128k` on turn one, then drops to `ctx 3k/128k` on turn two *while the conversation grew*.
+`~42k/128k` on turn one, then drops to `ctx 3k/128k` on turn two _while the conversation grew_.
 
 ### 1.7 One field, two incompatible meanings
 
@@ -148,7 +150,7 @@ used = input + cache.read
 
 The important lesson is not the formula. It is that **opencode gets away with a simple formula
 because its primary providers report exact, cache-attributed prompt tokens.** For Anthropic and
-OpenAI, `input + cache_read` *is* the prompt size. opencode falls back to `chars / 4` only when no
+OpenAI, `input + cache_read` _is_ the prompt size. opencode falls back to `chars / 4` only when no
 provider number exists.
 
 Pilot's primary provider does not report that. So Pilot cannot copy opencode's approach; **Pilot has
@@ -207,7 +209,7 @@ make the thing that serializes also be the thing that measures.
    immediately becomes correct-ish instead of low by ~7k.
 
 5. Correct the tool-definition reservation. `ConversationModelRequestContextPreparer` already passes
-   `reservedInputTokens`, but it prices `JSON.stringify(request.tools)` — the *domain* shape, which
+   `reservedInputTokens`, but it prices `JSON.stringify(request.tools)` — the _domain_ shape, which
    carries an `outputSchema` that never crosses the wire and omits the `{type, function}` envelope
    that does — through the flat byte heuristic. Price the wire shape instead, and surface the figure
    on the snapshot so a breakdown can show it.
@@ -238,12 +240,12 @@ Implementations, in resolution order per model:
 4. **`ScriptAwareHeuristicCounter`** — replaces the flat `/4`. Segments text by class and applies
    per-class ratios rather than one divisor:
 
-   | Class | Detection | Bytes/token |
-   | --- | --- | --- |
-   | CJK / non-Latin | Unicode script ranges | 1.5 |
-   | Structured (JSON, diff, base64-ish) | punctuation density > 0.25 | 2.8 |
-   | Source code | indentation + symbol density | 3.3 |
-   | Prose | default | 4.2 |
+   | Class                               | Detection                    | Bytes/token |
+   | ----------------------------------- | ---------------------------- | ----------- |
+   | CJK / non-Latin                     | Unicode script ranges        | 1.5         |
+   | Structured (JSON, diff, base64-ish) | punctuation density > 0.25   | 2.8         |
+   | Source code                         | indentation + symbol density | 3.3         |
+   | Prose                               | default                      | 4.2         |
 
    Plus the per-message template overhead from Phase 1 instead of a flat `+4`.
 
@@ -354,44 +356,44 @@ Three distinct markers, so the number never lies about how well it is known.
 
 ### Phase 7 — Lock it down with tests
 
-| Test | Location | Asserts |
-| --- | --- | --- |
-| Payload completeness | `packages/provider-openai-compatible/test/` | every field of the serialized body appears in exactly one `describeRequestPayload` segment |
-| Reference agreement | `packages/agent-runtime/test/token-accounting.test.ts` | recorded fixtures counted within ±2% of a checked-in reference tokenizer |
-| Tool-schema regression | same | tool-definition tokens are non-zero and within 5% of a recorded baseline; **fails the build when a tool description grows silently** |
-| Calibration safety | same | a synthetic cache-hit sample (`prompt_tokens` drops while messages grow) is rejected |
-| Monotonicity | property test | occupancy never decreases across cycles of one uncompacted turn |
-| Live drift eval | `evals/` | against a real Ollama daemon, first-call `prompt_tokens` vs. our count, per registered model |
+| Test                   | Location                                               | Asserts                                                                                                                              |
+| ---------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Payload completeness   | `packages/provider-openai-compatible/test/`            | every field of the serialized body appears in exactly one `describeRequestPayload` segment                                           |
+| Reference agreement    | `packages/agent-runtime/test/token-accounting.test.ts` | recorded fixtures counted within ±2% of a checked-in reference tokenizer                                                             |
+| Tool-schema regression | same                                                   | tool-definition tokens are non-zero and within 5% of a recorded baseline; **fails the build when a tool description grows silently** |
+| Calibration safety     | same                                                   | a synthetic cache-hit sample (`prompt_tokens` drops while messages grow) is rejected                                                 |
+| Monotonicity           | property test                                          | occupancy never decreases across cycles of one uncompacted turn                                                                      |
+| Live drift eval        | `evals/`                                               | against a real Ollama daemon, first-call `prompt_tokens` vs. our count, per registered model                                         |
 
 ## Part 4 — What changes where
 
-| File | Change |
-| --- | --- |
-| `packages/core/src/domain/model/language-model.ts` | add `describeRequestPayload` |
-| `packages/core/src/domain/model/token-counter.ts` | **new** — `TokenCounter` port |
-| `packages/core/src/domain/model/token-usage.ts` | split occupancy from billed; add `confidence` |
-| `packages/core/src/domain/model/model-descriptor.ts` | add `tokenizer`, `usageTrust` |
-| `packages/provider-openai-compatible/src/request.ts` | expose segment walk over the serialized body |
-| `packages/provider-openai-compatible/src/openai-compatible-language-model.ts` | implement `describeRequestPayload`; tag usage with trust |
-| `packages/agent-runtime/src/token-accounting.ts` | **new** — `RequestTokenAccountant`, counters, calibration |
-| `packages/agent-runtime/src/context-engine.ts` | `Utf8HeuristicTokenEstimator` → `ScriptAwareHeuristicCounter`; accept an injected `TokenCounter` |
-| `packages/agent-runtime/src/prompt-composition.ts` | include tool definitions in `composedTokens` |
-| `packages/agent-runtime/src/conversation-compaction.ts` | wire a threshold trigger |
-| `apps/cli/src/cli.ts` | drop `providerUsageSeen`; use the accountant; single denominator; `/context` |
-| `apps/cli/src/tui/components/footer.ts` | render occupancy with a confidence marker |
-| `apps/cli/src/tui/components/context-panel.ts` | **new** — the `/context` breakdown |
+| File                                                                          | Change                                                                                           |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `packages/core/src/domain/model/language-model.ts`                            | add `describeRequestPayload`                                                                     |
+| `packages/core/src/domain/model/token-counter.ts`                             | **new** — `TokenCounter` port                                                                    |
+| `packages/core/src/domain/model/token-usage.ts`                               | split occupancy from billed; add `confidence`                                                    |
+| `packages/core/src/domain/model/model-descriptor.ts`                          | add `tokenizer`, `usageTrust`                                                                    |
+| `packages/provider-openai-compatible/src/request.ts`                          | expose segment walk over the serialized body                                                     |
+| `packages/provider-openai-compatible/src/openai-compatible-language-model.ts` | implement `describeRequestPayload`; tag usage with trust                                         |
+| `packages/agent-runtime/src/token-accounting.ts`                              | **new** — `RequestTokenAccountant`, counters, calibration                                        |
+| `packages/agent-runtime/src/context-engine.ts`                                | `Utf8HeuristicTokenEstimator` → `ScriptAwareHeuristicCounter`; accept an injected `TokenCounter` |
+| `packages/agent-runtime/src/prompt-composition.ts`                            | include tool definitions in `composedTokens`                                                     |
+| `packages/agent-runtime/src/conversation-compaction.ts`                       | wire a threshold trigger                                                                         |
+| `apps/cli/src/cli.ts`                                                         | drop `providerUsageSeen`; use the accountant; single denominator; `/context`                     |
+| `apps/cli/src/tui/components/footer.ts`                                       | render occupancy with a confidence marker                                                        |
+| `apps/cli/src/tui/components/context-panel.ts`                                | **new** — the `/context` breakdown                                                               |
 
 ## Part 5 — Sequencing
 
-| Phase | Effort | Depends on | Ship value |
-| --- | --- | --- | --- |
-| 1 Payload accounting | M | — | fixes the ~7k blind spot; biggest single correction |
-| 2 Pluggable tokenizer | M | 1 | exact counts where a tokenizer exists |
-| 3 Calibration | S | 1, 2 | good numbers with no tokenizer installed |
-| 4 Usage trust | S | 1 | stops the footer collapsing after turn one |
-| 5 One denominator | S | — | percentage stops lying; can ship first |
-| 6 `/context` + compaction | M | 1, 5 | long sessions stop dying; the 9k tool cost becomes visible |
-| 7 Tests | S | all | prevents silent regrowth |
+| Phase                     | Effort | Depends on | Ship value                                                 |
+| ------------------------- | ------ | ---------- | ---------------------------------------------------------- |
+| 1 Payload accounting      | M      | —          | fixes the ~7k blind spot; biggest single correction        |
+| 2 Pluggable tokenizer     | M      | 1          | exact counts where a tokenizer exists                      |
+| 3 Calibration             | S      | 1, 2       | good numbers with no tokenizer installed                   |
+| 4 Usage trust             | S      | 1          | stops the footer collapsing after turn one                 |
+| 5 One denominator         | S      | —          | percentage stops lying; can ship first                     |
+| 6 `/context` + compaction | M      | 1, 5       | long sessions stop dying; the 9k tool cost becomes visible |
+| 7 Tests                   | S      | all        | prevents silent regrowth                                   |
 
 Phase 5 is the smallest and independently correct — worth landing first as a warm-up. Phases 1 and 4
 together are what actually resolve the reported symptom.
