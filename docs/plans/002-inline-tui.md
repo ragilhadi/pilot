@@ -9,7 +9,7 @@ Two requirements that sound contradictory and are not:
 
 1. **Full terminal** — use the whole width and height, not a boxed pane.
 2. **Scrollback works** — the terminal's own scroll (mouse wheel, `Shift+PgUp`, tmux copy-mode)
-   reaches both the earlier session transcript *and* whatever was on screen before `pilot` launched.
+   reaches both the earlier session transcript _and_ whatever was on screen before `pilot` launched.
 
 Requirement 2 rules out the alternate screen buffer. What satisfies both is **inline append-only
 rendering**: completed output is committed to the terminal's real scrollback and never repainted;
@@ -17,7 +17,7 @@ only a small live region at the bottom is redrawn.
 
 ## Part 1 — Why scrollback is being destroyed today
 
-### 1.1 Pilot is *already* not using the alternate screen
+### 1.1 Pilot is _already_ not using the alternate screen
 
 `@earendil-works/pi-tui` never emits `\x1b[?1049h`. It does inline differential rendering. So the
 problem is not "it opened a new screen" — the problem is what the inline renderer is being asked to
@@ -48,7 +48,7 @@ Termux. `fullRender(true)` writes:
 \x1b[2J\x1b[H\x1b[3J     // clear viewport, home, then CLEAR SCROLLBACK
 ```
 
-`ED 3` is *the* escape sequence for discarding the scrollback buffer. So:
+`ED 3` is _the_ escape sequence for discarding the scrollback buffer. So:
 
 - widening or narrowing the window → the user's pre-`pilot` history is gone
 - so is every transcript line that had scrolled above the viewport
@@ -56,7 +56,7 @@ Termux. `fullRender(true)` writes:
 
 That replay is exactly what reads as "a new app took over my terminal".
 
-Because `PilotScreen` renders everything, `pi-tui` *has* to full-render on resize — a partial diff
+Because `PilotScreen` renders everything, `pi-tui` _has_ to full-render on resize — a partial diff
 cannot fix rows that have scrolled out of reach. The `3J` is a symptom of the full-transcript design,
 not an independent bug.
 
@@ -69,8 +69,8 @@ row that later changed. Scrollback is polluted even in the runs where it survive
 ### 1.5 Frame cost grows with session length
 
 `doRender`'s diff loop runs over `max(newLines.length, previousLines.length)` every frame
-(`tui.js` — the `maxLines` loop). `#blockCache` in `screen.ts:94` avoids re-*rendering* unchanged
-blocks but not re-*comparing* them. A 3,000-line transcript diffs 3,000 lines per token of streamed
+(`tui.js` — the `maxLines` loop). `#blockCache` in `screen.ts:94` avoids re-_rendering_ unchanged
+blocks but not re-_comparing_ them. A 3,000-line transcript diffs 3,000 lines per token of streamed
 output.
 
 ### 1.6 Shrinking content leaves debris
@@ -111,13 +111,13 @@ activity indicator, the footer, the composer, and any overlay. Height bounded to
 
 A block becomes committable when it can no longer change:
 
-| Block | Committable when |
-| --- | --- |
-| user message | immediately on submit |
+| Block             | Committable when                 |
+| ----------------- | -------------------------------- |
+| user message      | immediately on submit            |
 | assistant message | `response.completed` / turn ends |
-| tool call | `tool.completed` / `tool.failed` |
-| turn summary | on emit |
-| error | on emit |
+| tool call         | `tool.completed` / `tool.failed` |
+| turn summary      | on emit                          |
+| error             | on emit                          |
 
 The two invariants that make it work:
 
@@ -156,7 +156,7 @@ live-region repaint. Takes the `Terminal` port, so the fake terminal in tests re
 
 - **`TranscriptCommitter`** — subscribes to state transitions, decides finality per the table above,
   renders the block once at the current width, hands it to `ScrollbackWriter`.
-- **`LiveRegion`** (a `pi-tui` `Component`) — renders *only* uncommitted blocks plus activity, and
+- **`LiveRegion`** (a `pi-tui` `Component`) — renders _only_ uncommitted blocks plus activity, and
   nothing else. This is the component registered with `TUI`.
 
 The existing per-block renderers (`renderTool`, the markdown renderer, `summarizeToolCall`) are reused
@@ -192,7 +192,7 @@ outside any open fence) is correct and sufficient.
 - `inline` (default) — this design.
 - `fullscreen` — the current behaviour plus an explicit `\x1b[?1049h` / `\x1b[?1049l` pair, for
   people who genuinely want an app-like pane that restores the shell on exit. Ironically this is
-  *better* than today: entering the alternate screen properly means exiting restores the original
+  _better_ than today: entering the alternate screen properly means exiting restores the original
   screen and its scrollback intact.
 - `plain`, `json`, `--screen-reader` unchanged.
 
@@ -211,45 +211,45 @@ misbehaves.
 The fake terminal already used by `terminal-ui-golden-frames.test.ts` records writes, so most of this
 is assertions on the recorded byte stream.
 
-| Test | Asserts |
-| --- | --- |
-| no scrollback destruction | `\x1b[3J` never appears in any recorded write, in any scenario including resize |
-| no alternate screen in inline mode | `\x1b[?1049h` never appears when `--ui inline` |
-| write-once | each committed row's bytes appear exactly once across the whole stream |
-| resize safety | a `SIGWINCH` re-emits only live-region rows; committed row count is unchanged |
-| bounded frame cost | with 2,000 transcript blocks, bytes written per streamed token stay under a fixed ceiling (extends `terminal-ui-performance.test.ts`) |
-| stream-commit correctness | committing a stable prefix mid-stream produces byte-identical final output to committing the whole block at the end |
-| real-pty scrollback | `node-pty` (already a devDependency): write marker lines, launch, resize, then read the pty's scrollback and assert the markers survive |
+| Test                               | Asserts                                                                                                                                 |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| no scrollback destruction          | `\x1b[3J` never appears in any recorded write, in any scenario including resize                                                         |
+| no alternate screen in inline mode | `\x1b[?1049h` never appears when `--ui inline`                                                                                          |
+| write-once                         | each committed row's bytes appear exactly once across the whole stream                                                                  |
+| resize safety                      | a `SIGWINCH` re-emits only live-region rows; committed row count is unchanged                                                           |
+| bounded frame cost                 | with 2,000 transcript blocks, bytes written per streamed token stay under a fixed ceiling (extends `terminal-ui-performance.test.ts`)   |
+| stream-commit correctness          | committing a stable prefix mid-stream produces byte-identical final output to committing the whole block at the end                     |
+| real-pty scrollback                | `node-pty` (already a devDependency): write marker lines, launch, resize, then read the pty's scrollback and assert the markers survive |
 
 ## Part 5 — Files
 
-| File | Change |
-| --- | --- |
-| `apps/cli/src/tui/scrollback.ts` | **new** — `ScrollbackWriter` |
-| `apps/cli/src/tui/components/live-region.ts` | **new** — bounded live component |
-| `apps/cli/src/tui/components/transcript-committer.ts` | **new** — finality + commit |
-| `apps/cli/src/tui/components/screen.ts` | reduced to shared block renderers |
-| `apps/cli/src/tui/terminal-ui-state.ts` | add `committedBlockCount` |
-| `apps/cli/src/tui/terminal-chat-presentation.ts` | wire the split; `setClearOnShrink(false)`; no `clearScreen` |
-| `apps/cli/src/presentation/presentation-mode.ts` | add `inline` / `fullscreen` modes |
-| `apps/cli/src/cli.ts` | `--ui inline\|fullscreen\|plain\|json` |
-| `apps/cli/test/terminal-ui-golden-frames.test.ts` | escape-sequence assertions |
-| `apps/cli/test/terminal-ui-performance.test.ts` | bounded per-frame cost |
-| `apps/cli/test/scrollback-pty.test.ts` | **new** — real-pty scrollback survival |
-| `README.md` | document the modes and the reflow policy |
+| File                                                  | Change                                                      |
+| ----------------------------------------------------- | ----------------------------------------------------------- |
+| `apps/cli/src/tui/scrollback.ts`                      | **new** — `ScrollbackWriter`                                |
+| `apps/cli/src/tui/components/live-region.ts`          | **new** — bounded live component                            |
+| `apps/cli/src/tui/components/transcript-committer.ts` | **new** — finality + commit                                 |
+| `apps/cli/src/tui/components/screen.ts`               | reduced to shared block renderers                           |
+| `apps/cli/src/tui/terminal-ui-state.ts`               | add `committedBlockCount`                                   |
+| `apps/cli/src/tui/terminal-chat-presentation.ts`      | wire the split; `setClearOnShrink(false)`; no `clearScreen` |
+| `apps/cli/src/presentation/presentation-mode.ts`      | add `inline` / `fullscreen` modes                           |
+| `apps/cli/src/cli.ts`                                 | `--ui inline\|fullscreen\|plain\|json`                      |
+| `apps/cli/test/terminal-ui-golden-frames.test.ts`     | escape-sequence assertions                                  |
+| `apps/cli/test/terminal-ui-performance.test.ts`       | bounded per-frame cost                                      |
+| `apps/cli/test/scrollback-pty.test.ts`                | **new** — real-pty scrollback survival                      |
+| `README.md`                                           | document the modes and the reflow policy                    |
 
 ## Part 6 — Sequencing and risk
 
-| Step | Effort | Risk |
-| --- | --- | --- |
-| 1 `ScrollbackWriter` | S | low |
-| 2 Split `PilotScreen` | M | low — reuses existing renderers |
-| 3 Reducer commit state | S | low |
-| 4 Bound + stream-commit | M | **medium** — the stable-prefix rule for streaming markdown |
-| 5 Own the clearing | S | **medium** — depends on `pi-tui` not force-full-rendering |
-| 6 `--ui` modes | S | low |
-| 7 Startup/exit | S | low |
-| Tests | M | low |
+| Step                    | Effort | Risk                                                       |
+| ----------------------- | ------ | ---------------------------------------------------------- |
+| 1 `ScrollbackWriter`    | S      | low                                                        |
+| 2 Split `PilotScreen`   | M      | low — reuses existing renderers                            |
+| 3 Reducer commit state  | S      | low                                                        |
+| 4 Bound + stream-commit | M      | **medium** — the stable-prefix rule for streaming markdown |
+| 5 Own the clearing      | S      | **medium** — depends on `pi-tui` not force-full-rendering  |
+| 6 `--ui` modes          | S      | low                                                        |
+| 7 Startup/exit          | S      | low                                                        |
+| Tests                   | M      | low                                                        |
 
 Steps 1–3 alone already remove the `3J` on resize, because once the live region is bounded `pi-tui`
 no longer has a reason to full-render. That is the smallest change that fixes the reported symptom,

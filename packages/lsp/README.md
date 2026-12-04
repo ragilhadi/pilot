@@ -14,8 +14,14 @@ the file as just written and attaches the answer to that tool's result:
   "diagnostics": {
     "status": "ready",
     "items": [
-      { "severity": "error", "line": 42, "column": 9,
-        "message": "Property 'nmae' does not exist on type 'User'.", "source": "ts", "code": "2339" }
+      {
+        "severity": "error",
+        "line": 42,
+        "column": 9,
+        "message": "Property 'nmae' does not exist on type 'User'.",
+        "source": "ts",
+        "code": "2339"
+      }
     ],
     "errorCount": 1,
     "warningCount": 0
@@ -28,19 +34,19 @@ discovering it a tool call later — or not at all.
 
 `status` is load-bearing. Only `ready` with an empty `items` means the file is clean:
 
-| status        | meaning                                                    |
-| ------------- | ---------------------------------------------------------- |
-| `ready`       | The report is trustworthy.                                  |
+| status        | meaning                                                          |
+| ------------- | ---------------------------------------------------------------- |
+| `ready`       | The report is trustworthy.                                       |
 | `unavailable` | No server could be started. `detail` says why and how to fix it. |
-| `timeout`     | The server did not answer in the budget. State unknown.     |
-| `unsupported` | No server is configured for this file type.                 |
+| `timeout`     | The server did not answer in the budget. State unknown.          |
+| `unsupported` | No server is configured for this file type.                      |
 
 ## Servers
 
-| Language              | Server                                                     |
-| --------------------- | ---------------------------------------------------------- |
+| Language              | Server                                                                                                   |
+| --------------------- | -------------------------------------------------------------------------------------------------------- |
 | TypeScript/JavaScript | the project's own TypeScript 7 native binary (`--lsp -stdio`), else `typescript-language-server --stdio` |
-| Python                | `pyright-langserver --stdio`                                |
+| Python                | `pyright-langserver --stdio`                                                                             |
 
 Both are optional. A missing server yields `status: "unavailable"` with the install command;
 `pilot doctor` reports the same up front.
@@ -58,8 +64,8 @@ depends on.
 ```jsonc
 {
   "diagnostics": {
-    "enabled": true,    // false never spawns a server; the edit tools omit the field entirely
-    "timeoutMs": 3000   // a timeout reports no diagnostics, never stale ones
+    "enabled": true, // false never spawns a server; the edit tools omit the field entirely
+    "timeoutMs": 3000 // a timeout reports no diagnostics, never stale ones
   }
 }
 ```
