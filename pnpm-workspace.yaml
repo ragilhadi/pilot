@@ -6,7 +6,7 @@ packages:
 catalog:
   "@earendil-works/pi-tui": ^0.83.0
   node-pty: ^1.1.0
-  zod: 4.6.6
+  zod: 4.6.7
 
 catalogMode: strict
 
