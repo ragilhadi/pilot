@@ -73,15 +73,15 @@ describe("resolveContextMentions", () => {
   });
 
   it("refuses to read a gitignored file and never leaks its contents", async () => {
-    await writeFile(path.join(workspacePath, ".gitignore"), ".env\n");
-    await writeFile(path.join(workspacePath, ".env"), "SECRET_TOKEN=super-secret-value");
+    await writeFile(path.join(workspacePath, ".gitignore"), "credentials.txt\n");
+    await writeFile(path.join(workspacePath, "credentials.txt"), "SECRET_TOKEN=super-secret-value");
     const result = await resolveContextMentions({
-      text: "use @.env for config",
+      text: "use @credentials.txt for config",
       boundary: await boundary(),
     });
     expect(result.attachments).toEqual([]);
     expect(result.skipped).toEqual([
-      { raw: "@.env", path: ".env", reason: "ignored", detail: ".gitignore" },
+      { raw: "@credentials.txt", path: "credentials.txt", reason: "ignored", detail: ".gitignore" },
     ]);
     expect(result.augmentedText).not.toContain("super-secret-value");
   });
@@ -97,6 +97,55 @@ describe("resolveContextMentions", () => {
     expect(result.attachments).toEqual([]);
     expect(result.skipped[0]).toMatchObject({ reason: "ignored", detail: ".pilotignore" });
     expect(result.augmentedText).not.toContain("internal only");
+  });
+
+  it("protects .env with the built-in rules even in a workspace without ignore files", async () => {
+    await writeFile(path.join(workspacePath, ".env"), "SECRET_TOKEN=super-secret-value");
+    const result = await resolveContextMentions({
+      text: "use @.env for config",
+      boundary: await boundary(),
+    });
+    expect(result.attachments).toEqual([]);
+    expect(result.skipped).toEqual([
+      { raw: "@.env", path: ".env", reason: "ignored", detail: "builtin" },
+    ]);
+    expect(result.augmentedText).not.toContain("super-secret-value");
+  });
+
+  it("protects nested .env files and leaves .env.example attachable", async () => {
+    await mkdir(path.join(workspacePath, "config"), { recursive: true });
+    await writeFile(path.join(workspacePath, "config", ".env"), "SECRET_TOKEN=super-secret-value");
+    await writeFile(path.join(workspacePath, "config", ".env.example"), "TOKEN=placeholder");
+    const result = await resolveContextMentions({
+      text: "load @config/.env settings",
+      boundary: await boundary(),
+    });
+    expect(result.attachments).toEqual([]);
+    expect(result.skipped[0]).toMatchObject({
+      path: "config/.env",
+      reason: "ignored",
+      detail: "builtin",
+    });
+    expect(result.augmentedText).not.toContain("super-secret-value");
+
+    const example = await resolveContextMentions({
+      text: "check @config/.env.example",
+      boundary: await boundary(),
+    });
+    expect(example.attachments).toHaveLength(1);
+    expect(example.skipped).toEqual([]);
+  });
+
+  it("keeps a nested .env protected when a mention covers a whole folder", async () => {
+    await mkdir(path.join(workspacePath, "src", "config"), { recursive: true });
+    await writeFile(path.join(workspacePath, "src", "config", ".env"), "SECRET_TOKEN=hidden");
+    await writeFile(path.join(workspacePath, "src", "config", "settings.ts"), "kept");
+    const result = await resolveContextMentions({
+      text: "explore @src/config",
+      boundary: await boundary(),
+    });
+    expect(result.attachments.map(({ path: value }) => value)).toEqual(["src/config/settings.ts"]);
+    expect(result.augmentedText).not.toContain("hidden");
   });
 
   it("skips paths that escape the workspace boundary", async () => {

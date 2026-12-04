@@ -303,4 +303,10 @@ CREATE INDEX events_session_idx ON events(session_id, occurred_at);
 
 export const pilotMigrations: readonly SqliteMigration[] = Object.freeze([
   Object.freeze({ version: 1, name: "initial-persistence-schema", sql: initialSchema }),
+  Object.freeze({
+    version: 2,
+    name: "runs-owner-pid",
+    sql: `ALTER TABLE runs ADD COLUMN owner_pid INTEGER;
+`,
+  }),
 ]);

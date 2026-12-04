@@ -30,23 +30,25 @@ and approve the changes Pilot proposes.
 
 ## Commands
 
-| Command                          | What it does                                                                |
-| -------------------------------- | --------------------------------------------------------------------------- |
-| `pilot chat`                     | Start an interactive session. The main way to use Pilot.                    |
-| `pilot chat --session <id>`      | Pick up an earlier session where you left off.                              |
-| `pilot run "…"`                  | One shot, no interaction. Good for scripts and CI.                          |
-| `pilot doctor`                   | Check Node, Git, the workspace, the session database, and language servers. |
-| `pilot models`                   | List available models (`add` / `remove` to manage them).                    |
-| `pilot sessions list`            | Browse past sessions (`show`, `export`, `fork`, `archive`, `delete`).       |
-| `pilot config --json`            | Print the effective configuration and where each value came from.           |
-| `pilot skills` / `pilot prompts` | List the skills and prompt templates Pilot found.                           |
-| `pilot instructions [path]`      | Show which `AGENTS.md` files apply, and in what order.                      |
+| Command                          | What it does                                                                                                                                                          |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pilot chat`                     | Start an interactive session. The main way to use Pilot.                                                                                                              |
+| `pilot chat --session <id>`      | Pick up an earlier session where you left off.                                                                                                                        |
+| `pilot run "…"`                  | One shot, no interaction. Sends a single model request with the files you attach via `@` — no tools, no approval loop, and no saved session. Good for scripts and CI. |
+| `pilot doctor`                   | Check Node, Git, the workspace, the session database, and language servers.                                                                                           |
+| `pilot models`                   | List available models (`add` / `remove` to manage them).                                                                                                              |
+| `pilot sessions list`            | Browse past sessions (`show`, `export`, `fork`, `archive`, `delete`).                                                                                                 |
+| `pilot config --json`            | Print the effective configuration and where each value came from.                                                                                                     |
+| `pilot skills` / `pilot prompts` | List the skills and prompt templates Pilot found.                                                                                                                     |
+| `pilot instructions [path]`      | Show which `AGENTS.md` files apply, and in what order.                                                                                                                |
 
 ## In a chat session
 
 **Attach files with `@`.** Type `@src/index.ts` and a picker completes workspace paths as you go
 (`@"a file with spaces.ts"` for awkward names). Mention a folder — `@src` — to attach everything
 inside it, recursively. Pilot reads each file on send, in `chat` and in `pilot run "…"` alike.
+Note the difference: in `chat`, Pilot acts on the model's answers with tools and approvals; in
+`pilot run`, there are no tools — bring the context you need via `@` and act on the output yourself.
 
 Files hidden by `.gitignore`, `.ignore`, `.pilotignore`, or the protected built-ins (a `.env`,
 anything under `node_modules`) are never read and are reported as skipped, so secrets can't be

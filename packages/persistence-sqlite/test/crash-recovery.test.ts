@@ -250,4 +250,52 @@ describe("SqliteCrashRecovery", () => {
     expect(await repositories.runs.load(runId("run-queued"))).toMatchObject({ status: "queued" });
     database.close();
   });
+
+  it("leaves running work owned by a live process alone and records its owner", async () => {
+    const { database, repositories, run } = await harness();
+    await repositories.runs.save({
+      id: run,
+      sessionId: sessionId("session-1"),
+      status: "running",
+      state: { kind: "executing-tools" },
+      ownerPid: process.pid,
+      startedAt: "2026-07-22T05:00:01.000Z",
+      updatedAt: "2026-07-22T05:00:02.000Z",
+    });
+
+    expect(new SqliteCrashRecovery(database).recover("2026-07-22T05:00:10.000Z").runs).toEqual([]);
+    expect(await repositories.runs.load(run)).toMatchObject({
+      status: "running",
+      ownerPid: process.pid,
+    });
+    database.close();
+  });
+
+  it("interrupts running work only when its owner process has stopped", async () => {
+    const { database, repositories, run, session } = await harness();
+    await repositories.runs.create({
+      id: runId("run-stopped-owner"),
+      sessionId: session,
+      status: "running",
+      state: { kind: "executing-tools" },
+      ownerPid: 40001,
+      startedAt: "2026-07-22T05:00:01.000Z",
+      updatedAt: "2026-07-22T05:00:02.000Z",
+    });
+
+    const isAlive = new Map<number, boolean>([
+      [40001, true],
+      [process.pid, true],
+    ]);
+    expect(
+      new SqliteCrashRecovery(database, { isProcessAlive: (pid) => isAlive.get(pid) === true })
+        .recover("2026-07-22T05:00:10.000Z")
+        .runs.map(({ runId: value }) => value),
+    ).toEqual(["run-1"]);
+    expect(await repositories.runs.load(run)).toMatchObject({ status: "interrupted" });
+    expect(await repositories.runs.load(runId("run-stopped-owner"))).toMatchObject({
+      status: "running",
+    });
+    database.close();
+  });
 });

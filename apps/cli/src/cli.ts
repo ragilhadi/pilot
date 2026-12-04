@@ -1513,7 +1513,11 @@ async function executeChat(command: ChatCommand, dependencies: CliDependencies):
       dependencies.persistence === undefined
         ? { write: async () => undefined }
         : new ThrottledRunCheckpointWriter(
-            new RepositoryRunLifecycleCheckpointWriter(dependencies.persistence.repositories, id),
+            new RepositoryRunLifecycleCheckpointWriter(
+              dependencies.persistence.repositories,
+              id,
+              process.pid,
+            ),
             { nowMilliseconds: dependencies.monotonicNow ?? (() => Date.now()) },
             {
               streamIntervalMs:

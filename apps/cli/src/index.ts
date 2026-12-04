@@ -216,7 +216,12 @@ export async function main(args: readonly string[] = process.argv.slice(2)): Pro
           mkdirSync(dataDirectory, { recursive: true, mode: 0o700 });
           sessionDatabase = new SqliteDatabase(path.join(dataDirectory, "sessions.db"));
           new SqliteMigrationRunner(sessionDatabase).migrate();
-          new SqliteCrashRecovery(sessionDatabase).recover(new Date().toISOString());
+          // Only the interactive command reconciles interrupted work. Inspection commands must
+          // leave a running row alone — its owner process may still be alive, and a listing that
+          // marks the live session as recovered would be wrong.
+          if (args[0] === "chat") {
+            new SqliteCrashRecovery(sessionDatabase).recover(new Date().toISOString());
+          }
           const repositories = createSqliteRepositories(sessionDatabase);
           persistence = {
             database: sessionDatabase,

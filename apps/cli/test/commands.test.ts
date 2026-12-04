@@ -377,7 +377,7 @@ describe("pilot sessions", () => {
     expect(
       await runCli(["sessions", "doctor", "--json"], { ...doctor.dependencies, persistence }),
     ).toBe(0);
-    expect(JSON.parse(doctor.stdout.text())).toMatchObject({ healthy: true, schemaVersion: 1 });
+    expect(JSON.parse(doctor.stdout.text())).toMatchObject({ healthy: true, schemaVersion: 2 });
 
     const missing = cliDependencies(registry);
     expect(

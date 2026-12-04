@@ -217,8 +217,8 @@ describe("SQLite backup and diagnostics", () => {
       healthy: true,
       integrityMessages: ["ok"],
       foreignKeyViolationCount: 0,
-      schemaVersion: 1,
-      migrationCount: 1,
+      schemaVersion: 2,
+      migrationCount: 2,
     });
     await source.database.backupTo(backupPath);
     source.database.close();

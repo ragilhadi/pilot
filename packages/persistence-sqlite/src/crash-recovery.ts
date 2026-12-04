@@ -37,6 +37,7 @@ export interface CrashRecoveryReport {
 interface RunRow {
   readonly id: string;
   readonly state_json: string;
+  readonly owner_pid: number | null;
 }
 
 interface ToolRow {
@@ -50,18 +51,29 @@ interface ToolRow {
 /** Reconciles work that was durable but non-terminal when the previous process stopped. */
 export class SqliteCrashRecovery {
   readonly #database: SqliteDatabase;
+  readonly #isProcessAlive: (pid: number) => boolean;
 
-  constructor(database: SqliteDatabase) {
+  constructor(
+    database: SqliteDatabase,
+    options: { isProcessAlive?: (pid: number) => boolean } = {},
+  ) {
     this.#database = database;
+    this.#isProcessAlive = options.isProcessAlive ?? defaultIsProcessAlive;
   }
 
   recover(occurredAtInput: string): CrashRecoveryReport {
     const recoveredAt = timestamp(occurredAtInput);
     return this.#database.transaction((database) => {
       const rows = database
-        .prepare("SELECT id, state_json FROM runs WHERE status = 'running' ORDER BY started_at, id")
+        .prepare(
+          "SELECT id, state_json, owner_pid FROM runs WHERE status = 'running' ORDER BY started_at, id",
+        )
         .all() as unknown as RunRow[];
-      const recoveredRuns = rows.map((row) => this.#recoverRun(database, row, recoveredAt));
+      const recoveredRuns = rows
+        // A live owner process still holds this run; interrupting it here would mark an active
+        // chat as recovered. Ownerless rows predate ownership tracking and recover as before.
+        .filter((row) => row.owner_pid === null || !this.#isProcessAlive(row.owner_pid))
+        .map((row) => this.#recoverRun(database, row, recoveredAt));
       return Object.freeze({ recoveredAt, runs: Object.freeze(recoveredRuns) });
     });
   }
@@ -154,6 +166,21 @@ function recoverTool(row: ToolRow): RecoveredToolCall {
     recommendedAction: sideEffects === "unknown" ? "inspect-workspace" : "review-before-retry",
     automaticReplay: false,
   });
+}
+
+/**
+ * Reports whether the operating system still knows a process with the given pid. Owners can only
+ * be claimed dead — an existing process that cannot be signaled (EPERM) still counts as alive.
+ */
+function defaultIsProcessAlive(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    return code === "EPERM";
+  }
 }
 
 function timestamp(value: string): string {
