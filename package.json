@@ -27,8 +27,8 @@
     "versions:check": "node scripts/check-versions.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
-    "@types/node": "26.6.11",
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "26.6.12",
     "node-pty": "catalog:",
     "typescript": "7.0.2",
     "vitest": "4.1.11"
